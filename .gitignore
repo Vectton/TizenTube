@@ -1,6 +1,9 @@
 packets/
 node_modules/
 *.wgt
-dist/
+dist/*
+!dist/userScript.js
+standalone/service/dist/
+standalone/release/
 .sign
 package-lock.json
