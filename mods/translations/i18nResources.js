@@ -92,6 +92,9 @@ export default {
     "pt-BR": {
         translation: BrazilianPortugueseResource
     },
+    pt: {
+        translation: BrazilianPortugueseResource
+    },
     ru: {
         translation: RussianResource
     },

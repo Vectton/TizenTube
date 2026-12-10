@@ -1,7 +1,9 @@
 import i18n from 'i18next';
 import resources from './i18nResources.js';
 
-InitI18next(window?.yt?.config_?.HL || navigator.language.replace(/(\-.*)/g, ''));
+const rawLang = window?.yt?.config_?.HL || navigator.language || 'en';
+const detectedLang = resources[rawLang] ? rawLang : rawLang.replace(/(\-.*)/g, '');
+InitI18next(detectedLang);
 
 function InitI18next(lng) {
   i18n
