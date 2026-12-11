@@ -21,13 +21,24 @@ function startServer() {
     );
 
     function createHostCertificate(hostname) {
+        const cachePath = `/home/owner/share/tizentube-host-${hostname}.json`;
+        try {
+            if (fs.existsSync(cachePath)) {
+                const cached = JSON.parse(fs.readFileSync(cachePath, 'utf8'));
+                if (cached && cached.key && cached.cert && cached.expiresAt && Date.now() < cached.expiresAt - 7 * 24 * 60 * 60 * 1000) {
+                    return { key: cached.key, cert: cached.cert };
+                }
+            }
+        } catch (e) {
+            // Regenerate if cache is unreadable or corrupt
+        }
+
         const keys = forge.pki.rsa.generateKeyPair(2048);
         const certificate = forge.pki.createCertificate();
 
         certificate.publicKey = keys.publicKey;
         certificate.serialNumber = Date.now().toString(16);
         certificate.validity.notBefore = new Date();
-        certificate.validity.notAfter = new Date();
         certificate.validity.notAfter = new Date(
             certificate.validity.notBefore.getTime() + 397 * 24 * 60 * 60 * 1000
         );
@@ -56,10 +67,22 @@ function startServer() {
 
         certificate.sign(caPrivateKey, forge.md.sha256.create());
 
-        return {
+        const result = {
             key: forge.pki.privateKeyToPem(keys.privateKey),
             cert: forge.pki.certificateToPem(certificate) + forge.pki.certificateToPem(caCertificate)
         };
+
+        try {
+            fs.writeFileSync(cachePath, JSON.stringify({
+                key: result.key,
+                cert: result.cert,
+                expiresAt: certificate.validity.notAfter.getTime()
+            }));
+        } catch (e) {
+            // Non-fatal if cache write fails
+        }
+
+        return result;
     }
 
     function tunnel(hostname, port, clientSocket, initialData) {
